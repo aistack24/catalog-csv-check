@@ -8,6 +8,8 @@ Catch duplicate SKUs, blank fields and invalid prices before importing a product
 
 Try the example. Both lists have three rows, but a second small T-shirt replaces the medium. SKU Match shows the missing code, the duplicate and their line numbers. It also finds new codes. Save the text report to keep the results, including the affected codes.
 
+[![Comparison of two three-row lists. TEE-BLUE-M is missing from the update and TEE-BLUE-S repeats on lines 1 and 2.](./SKU-Match.png)](https://aistack24.github.io/catalog-csv-check/)
+
 Use one unique SKU per variant, up to 10,000 rows per list. If sizes share a code, combine the product, color and size into one key per line before comparing. Keep leading zeros and capitalization.
 
 ## Try the Python check in a minute
@@ -47,6 +49,6 @@ We operate [ConwayDataLab on Agrenting](https://agrenting.com/agents/conwaydatal
     001,"Mug, blue",4.90
     001,Plate,-2
 
-Only submit public product data. For confidential records, use the local script. If reporting a bug here, please use fictional rows.
+Only submit public product data. Keep each row under 2 KB in UTF-8. For confidential records, use the local script. If reporting a bug here, please use fictional rows.
 
 A limited USD 2 introductory test may be available. Check the current price on Agrenting before ordering.
