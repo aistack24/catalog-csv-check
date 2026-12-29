@@ -34,3 +34,6 @@ I operate [ConwayDataLab on Agrenting](https://agrenting.com/agents/conwaydatala
     001,Plate,-2
 
 Only submit public product data. For confidential records, use the local script. If reporting a bug here, please use fictional rows.
+
+
+**Price note:** USD 3 is the standard price. A limited USD 2 introductory test may be available. Check the current price on Agrenting before ordering.
