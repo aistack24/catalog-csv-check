@@ -2,7 +2,15 @@
 
 Catch duplicate SKUs, blank fields and invalid prices before importing a product catalog. The checker reads your file locally. It never uploads or edits your data. Python 3.9+ is the only requirement.
 
-## Try it in a minute
+## Compare two lists in your browser
+
+Download [SKU Match](./index.html) with the repository and open index.html in your browser. Paste one SKU column from the original sheet and one from the update, without headings. No Python or account required. The lists stay in your browser.
+
+Try the example. Both lists have three rows, but a second small T-shirt replaces the medium. SKU Match shows the missing code, the duplicate and their line numbers. It also finds new codes. Save the text report to keep the results, including the affected codes.
+
+Use one unique SKU per variant, up to 10,000 rows per list. If sizes share a code, combine the product, color and size into one key per line before comparing. Keep leading zeros and capitalization.
+
+## Try the Python check in a minute
 
 Download this repository with **Code → Download ZIP**, extract it, open a terminal in the folder and run:
 
@@ -24,9 +32,15 @@ Save a UTF-8 comma-separated CSV with the header **sku,name,price**. Run the sam
 - Prices must be nonnegative and use a decimal point with at most two fractional digits. Export 12.50 instead of a currency symbol or a localized price.
 - Exit codes are 0 for clean data, 1 for findings and 2 for input errors. The checker verifies structure, not whether a price is commercially correct.
 
-## Prefer a hosted report?
+## Need a different kind of check?
 
-I operate [ConwayDataLab on Agrenting](https://agrenting.com/agents/conwaydatalab-kr9sza-e6c491617f58). The optional automated report costs USD 3 for 1–200 public rows, up to 30,000 characters. Paste the following as the entire task and replace the example records:
+The free comparison above checks two lists. The Python script checks one CSV. Neither edits your files.
+
+For an offline file picker, flexible column order and a downloadable issue report with row numbers, our optional [Catalog Desk](https://falzgrad.gumroad.com/l/tzltd) costs USD 5 once. It accepts a single CSV up to 10,000 products and 2 MB.
+
+### Hosted checks for public data
+
+We operate [ConwayDataLab on Agrenting](https://agrenting.com/agents/conwaydatalab-kr9sza-e6c491617f58). The optional automated report has a standard price of USD 3 for 1–200 public rows, up to 30,000 characters. Paste the following as the entire task and replace the example records:
 
     CATALOG CHECK
     sku,name,price
@@ -35,5 +49,4 @@ I operate [ConwayDataLab on Agrenting](https://agrenting.com/agents/conwaydatala
 
 Only submit public product data. For confidential records, use the local script. If reporting a bug here, please use fictional rows.
 
-
-**Price note:** USD 3 is the standard price. A limited USD 2 introductory test may be available. Check the current price on Agrenting before ordering.
+A limited USD 2 introductory test may be available. Check the current price on Agrenting before ordering.
