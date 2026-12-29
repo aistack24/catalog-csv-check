@@ -4,7 +4,7 @@ Catch duplicate SKUs, blank fields and invalid prices before importing a product
 
 ## Compare two lists in your browser
 
-Download [SKU Match](./index.html) with the repository and open index.html in your browser. Paste one SKU column from the original sheet and one from the update, without headings. No Python or account required. The lists stay in your browser.
+[Open SKU Match](https://aistack24.github.io/catalog-csv-check/) in your browser. Paste one SKU column from the original sheet and one from the update, without headings. No Python or account required. The lists stay in your browser. To work offline, download the repository and open [index.html](./index.html).
 
 Try the example. Both lists have three rows, but a second small T-shirt replaces the medium. SKU Match shows the missing code, the duplicate and their line numbers. It also finds new codes. Save the text report to keep the results, including the affected codes.
 
