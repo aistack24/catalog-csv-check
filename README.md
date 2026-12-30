@@ -40,6 +40,26 @@ Save a UTF-8 comma-separated CSV with the header **sku,name,price**. Run the sam
 - Prices must be nonnegative and use a decimal point with at most two fractional digits. Export 12.50 instead of a currency symbol or a localized price.
 - Exit codes are 0 for clean data, 1 for findings and 2 for input errors. The checker verifies structure, not whether a price is commercially correct.
 
+### Five columns in the export, three needed for the check
+
+These bowls have different product IDs. Do they also have different SKUs?
+
+    Product ID,Name,Price,Description,SKU
+    A14,Bowl,6.40,"Green, small",004
+    A15,Bowl,6.40,"Green, large",004
+    A16,Bowl,6.40,Navy,04
+
+Keep the original file. In a copy, import SKU as text, select just SKU, Name and Price in that order, then export a comma-separated CSV. Open it in a text editor to check that the zeros survived.
+
+    sku,name,price
+    004,Bowl,6.40
+    004,Bowl,6.40
+    04,Bowl,6.40
+
+Save the second block as `bowls.csv` and run `python check.py bowls.csv`. The only finding is `Row 2: duplicate SKU of row 1`. The third code, `04`, is distinct. Check A14 and A15 against the supplier list before changing a code. Deleting the second row would lose the large bowl.
+
+The Python script and the hosted check both need the three-column version. Catalog Desk can read the original five columns directly. It checks row width and the three required fields. It ignores the values in Product ID and Description.
+
 ## Need a different kind of check?
 
 The free comparison above checks two lists. The Python script checks one CSV. Neither edits your files.
