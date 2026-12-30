@@ -63,7 +63,8 @@ td,th{padding:11px 16px;border-bottom:1px solid #e5e9e2}
 th{position:sticky;top:0;background:#e7eddf;font-size:14px}
 td:first-child,td:last-child{min-width:110px}
 td:nth-child(2){font:15px/1.4 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;white-space:pre-wrap;min-width:110px;unicode-bidi:isolate}
-.missing{color:#9e370c}.new{color:#245caa}.repeated{color:#794d0a}.trimmed{color:#6b398e}
+.missing{color:#9e370c}.new{color:#245caa}.repeated{color:#794d0a}.trimmed{color:#6b398e}.collision{color:#8e3231}
+.edge{display:block;color:var(--hint);font:13px/1.45 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
 details{border-top:1px solid var(--line);margin-top:24px;padding-top:16px}
 summary{cursor:pointer;font-weight:600;min-height:30px}
 details p{max-width:780px;padding:8px 0}
@@ -77,6 +78,14 @@ a{color:inherit;text-underline-offset:3px}a:hover{color:#106451}
  .options{margin-bottom:9px}.plain{padding:9px 5px}
  .actions{gap:9px}.actions div{width:100%;justify-content:space-between}
  .hint{font-size:13px}td,th{padding:9px}.actions .hint{width:100%}
+}
+@media(max-width:540px){
+ .results{max-height:460px}table,tbody{display:block}thead{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+ tbody tr{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line);padding:11px 14px;gap:4px 8px}
+ td,td:first-child,td:last-child,td:nth-child(2){min-width:0;padding:0;border-bottom:0}
+ td:first-child,td:nth-child(2){grid-column:1/-1}
+ td:first-child{font-weight:650}td:nth-child(3),td:nth-child(4){font-size:13px;color:var(--hint);overflow-wrap:anywhere}
+ td:nth-child(4)::before{content:'Line '}td.multiple::before{content:'Lines '}
 }
 </style>
 </head>
@@ -115,17 +124,27 @@ a{color:inherit;text-underline-offset:3px}a:hover{color:#106451}
   <p>Compare the same set of products in both lists. For a partial update, filter the original to the products you expect to change first. A code missing from an update may still be in the store.</p>
   <p>Copy just the SKU column from each sheet. SKU Match ignores empty lines. It flags the lines where it trims leading or trailing whitespace, including nonbreaking spaces. The table shows the trimmed code. The pasted text stays unchanged. Each physical line has its own number, starting at 1.</p>
   <p>Letter case, leading zeros and spaces inside a code matter. Check the original spelling if two codes become identical after trimming. The check time in the report is the time of this comparison, in UTC.</p>
-  <p>Missing codes appear only in the original list. New codes appear only in the update. A code can also repeat in either list. Check the line numbers against the source before removing a row. If variants share a SKU, compare a combined product, color and size key instead.</p>
+  <p>Missing codes appear only in the original list. New codes appear only in the update. “Repeated” means the same spelling occurs more than once in a list. “Collision” means different spellings become identical after trimming. Check which variant each row represents before making a change. If variants share a SKU, compare a combined product, color and size key instead.</p>
+  <p>The character labels identify spaces that look alike. U+0020 is an ordinary space and U+00A0 is a nonbreaking space. A multiplier shows how many times the character appears on that edge.</p>
   <p>Use up to 2 million characters per list and 250 characters per code. The comparison runs in this tab without sending or storing your lists. The optional plain text report includes the affected codes. Save it somewhere private.</p>
  </details>
 </main>
 <footer><span>ConwayDataLab · SKU Match</span><a href="https://github.com/aistack24/catalog-csv-check">Source &amp; CSV guide ↗</a></footer>
 <script>
 "use strict";
+function edgeLabel(text){
+ const counts=new Map();
+ for(const char of text) counts.set(char,(counts.get(char)||0)+1);
+ return Array.from(counts,([char,n])=>{
+  const point=char.codePointAt(0).toString(16).toUpperCase().padStart(4,'0');
+  const label=point==='0020'?' space':point==='00A0'?' no-break space':'';
+  return 'U+'+point+label+(n>1?' ×'+n:'');
+ }).join(', ');
+}
 function readCodes(text,label){
  if(text.length>2000000) throw Error(label+' exceeds 2 million characters.');
  if(text.includes('\t')) throw Error('Copy a single column without tabs into the '+label.toLowerCase()+'.');
- const seen=new Map(),trimmed=[];
+ const seen=new Map(),raw=new Map(),collisions=new Set(),trimmed=[];
  let size=0;
  const lines=text.split(/\r\n?|\n/);
  for(let i=0;i<lines.length;i++){
@@ -135,22 +154,32 @@ function readCodes(text,label){
   if(sku.length>250)throw Error(label+' line '+(i+1)+' exceeds 250 characters.');
   if(/[\u0000-\u001f\u007f\u2028\u2029\u202a-\u202e\u2066-\u2069]/u.test(sku))throw Error(label+' line '+(i+1)+' has a control character.');
   if(lines[i]!==sku){
-   const left=lines[i].trimStart()!==lines[i],right=lines[i].trimEnd()!==lines[i];
-   trimmed.push([left&&right?'Trimmed both':left?'Trimmed left':'Trimmed right',sku,label==='Original list'?'Original':'Updated',String(i+1)]);
+   const offset=lines[i].length-lines[i].trimStart().length;
+   const left=lines[i].slice(0,offset),right=lines[i].slice(offset+sku.length);
+   const annotation=left&&right?'Left '+edgeLabel(left)+' / right '+edgeLabel(right):edgeLabel(left||right);
+   trimmed.push([left&&right?'Trimmed both':left?'Trimmed left':'Trimmed right',sku,label==='Original list'?'Original':'Updated',String(i+1),annotation]);
   }
+  if(!raw.has(lines[i])){
+   if(seen.has(sku))collisions.add(sku);
+   raw.set(lines[i],[]);
+  }
+  raw.get(lines[i]).push(i+1);
   if(!seen.has(sku))seen.set(sku,[]);
   seen.get(sku).push(i+1);
  }
  if(!size)throw Error('Paste at least one SKU into the '+label.toLowerCase()+'.');
- return {seen,size,trimmed};
+ return {seen,raw,collisions,size,trimmed};
 }
 function compare(original,updated){
  const a=readCodes(original,'Original list'),b=readCodes(updated,'Updated list'),rows=[];
- let missing=0,added=0,repeated=0;
+ let missing=0,added=0,repeated=0,collisions=0;
  for(const [code,lines] of a.seen)if(!b.seen.has(code)){missing++;rows.push(['Missing',code,'Original',lines.join(', ')])}
  for(const [code,lines] of b.seen)if(!a.seen.has(code)){added++;rows.push(['New',code,'Updated',lines.join(', ')])}
- for(const [input,list] of [[a,'Original'],[b,'Updated']])for(const [code,lines] of input.seen)if(lines.length>1){repeated++;rows.push(['Repeated',code,list,lines.join(', ')])}
- return {counts:[a.size,b.size],shared:a.seen.size-missing,missing,added,repeated,rows,trimmed:a.trimmed.concat(b.trimmed)};
+ for(const [input,list] of [[a,'Original'],[b,'Updated']]){
+  for(const [code,lines] of input.raw)if(lines.length>1){repeated++;rows.push(['Repeated',code.trim(),list,lines.join(', ')])}
+  for(const code of input.collisions){collisions++;rows.push(['Collision',code,list,input.seen.get(code).join(', ')])}
+ }
+ return {counts:[a.size,b.size],shared:a.seen.size-missing,missing,added,repeated,collisions,rows,trimmed:a.trimmed.concat(b.trimmed)};
 }
 const el=id=>document.getElementById(id);
 let report='';
@@ -168,20 +197,22 @@ function show(){
  let result;
  try{result=compare(el('before').value,el('after').value)}
  catch(err){el('error').textContent=err.message;return}
- const {counts,shared,missing,added,repeated,trimmed}=result;
+ const {counts,shared,missing,added,repeated,collisions,trimmed}=result;
  const rows=result.rows.concat(trimmed);
- const title=result.rows.length?missing+' missing · '+added+' new · '+repeated+' repeated':trimmed.length?'Codes match after trimming':'All codes match';
+ const countsText=[[missing,'missing'],[added,'new'],[repeated,'repeated'],[collisions,collisions===1?'collision':'collisions']].filter(([n])=>n).map(([n,k])=>n+' '+k).join(' · ');
+ const title=collisions?countsText:result.rows.length?missing+' missing · '+added+' new · '+repeated+' repeated':trimmed.length?'Codes match after trimming':'All codes match';
  const whitespace=trimmed.length===1?'1 row had outer whitespace.':trimmed.length+' rows had outer whitespace.';
- const note=shared+' distinct '+(shared===1?'code appears':'codes appear')+' in both lists.'+(repeated?' Repeated codes are counted once per list.':'')+(trimmed.length?' '+whitespace+' Check the marked lines in the source.':'');
+ const note=shared+' distinct '+(shared===1?'code appears':'codes appear')+' in both lists.'+(repeated?' Repeated rows have identical SKU text.':'')+(collisions?' Different spellings match after trimming. Verify these variants before editing.':'')+(trimmed.length?' '+whitespace+' Trimming applies only to the comparison. Your pasted text and source file are unchanged.':'');
  el('heading').textContent=title;el('note').textContent=note;
  el('grid').hidden=!rows.length;
  for(const row of rows.slice(0,200)){
   const tr=document.createElement('tr');
-  for(const item of row){const td=document.createElement('td');td.textContent=item;tr.append(td)}
+  for(const [i,item] of row.slice(0,4).entries()){const td=document.createElement('td');td.textContent=item;if(i===3&&item.includes(','))td.className='multiple';tr.append(td)}
+  if(row[4]){const edge=document.createElement('span');edge.className='edge';edge.textContent=row[4];tr.firstElementChild.append(edge)}
   tr.firstElementChild.className=row[0].split(' ')[0].toLowerCase();el('details').append(tr);
  }
  el('cap').textContent=rows.length?(rows.length>200?'Showing 200 of '+rows.length+' entries. Save the report for the full list. ':'')+'Line numbers include blank lines. Verify each change before importing.':'Both lists contain the same unique codes. Order may differ.';
- report=['SKU Match · ConwayDataLab','Checked at '+new Date().toISOString(),'Full comparison of the two pasted lists. Case sensitive. Codes shown after trimming.','Original rows '+counts[0]+' | Updated rows '+counts[1],title,note,...(trimmed.length?[]:[whitespace]),'',...rows.map(([flag,code,list,lines])=>flag+'  '+JSON.stringify(code)+'  |  '+list+' lines '+lines)].join('\r\n');
+ report=['SKU Match · ConwayDataLab','Checked at '+new Date().toISOString(),'Full comparison of both lists. Case and leading zeros matter. Codes shown after trimming.','Original rows '+counts[0]+' | Updated rows '+counts[1],title,note,...(trimmed.length?[]:[whitespace]),'',...rows.map(([flag,code,list,lines,edge])=>flag+'  '+JSON.stringify(code)+'  |  '+list+' lines '+lines+(edge?'  |  '+edge:''))].join('\r\n');
  el('report').hidden=false;el('report').focus({preventScroll:true});el('report').scrollIntoView({block:'nearest'});
 }
 for(const id of ['before','after'])el(id).addEventListener('input',invalidate);

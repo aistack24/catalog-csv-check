@@ -14,6 +14,8 @@ Use one unique SKU per variant, up to 10,000 rows per list. If sizes share a cod
 
 **Are the codes really the same?** Choose **Try hidden spaces** with both panels empty. The updated list has a leading space on line 1 and a trailing nonbreaking space on line 3. The tool shows which side it trimmed and keeps `007` separate from `07`. The match uses the trimmed codes and leaves the pasted lists intact. The saved report includes the check time in UTC, row counts, affected codes and line numbers.
 
+Look for U+0020 (ordinary space) and U+00A0 (nonbreaking space). Change just the second line of the updated list from `07` to `007` and compare again. The original `07` goes missing. The first and second lines now match only after trimming, so the tool reports a **collision**. Remove the space on line 1 and compare again. You now have an exact **repeat**. Verify the variant on each line before editing a product file.
+
 If you are updating only some products, first filter the original export to the products you intend to change. SKU Match compares the full contents of the two pasted columns. It cannot tell which items you meant to omit.
 
 ## Try the Python check in a minute
