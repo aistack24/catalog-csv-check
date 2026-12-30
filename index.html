@@ -199,7 +199,7 @@ function show(){
  catch(err){el('error').textContent=err.message;return}
  const {counts,shared,missing,added,repeated,collisions,trimmed}=result;
  const rows=result.rows.concat(trimmed);
- const countsText=[[missing,'missing'],[added,'new'],[repeated,'repeated'],[collisions,collisions===1?'collision':'collisions']].filter(([n])=>n).map(([n,k])=>n+' '+k).join(' · ');
+ const countsText=[[missing,'missing'],[added,'new'],[repeated,'repeated'],[collisions,collisions===1?'collision after trimming':'collisions after trimming']].filter(([n])=>n).map(([n,k])=>n+' '+k).join(' · ');
  const title=collisions?countsText:result.rows.length?missing+' missing · '+added+' new · '+repeated+' repeated':trimmed.length?'Codes match after trimming':'All codes match';
  const whitespace=trimmed.length===1?'1 row had outer whitespace.':trimmed.length+' rows had outer whitespace.';
  const note=shared+' distinct '+(shared===1?'code appears':'codes appear')+' in both lists.'+(repeated?' Repeated rows have identical SKU text.':'')+(collisions?' Different spellings match after trimming. Verify these variants before editing.':'')+(trimmed.length?' '+whitespace+' Trimming applies only to the comparison. Your pasted text and source file are unchanged.':'');
