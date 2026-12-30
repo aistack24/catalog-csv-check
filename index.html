@@ -50,6 +50,7 @@ button:focus-visible,summary:focus-visible,a:focus-visible,[tabindex="0"]:focus-
 .plain{background:transparent;color:var(--green);padding:10px 12px}
 .plain:hover{background:#e5e9dd}
 .options{margin:0 0 12px;gap:5px}
+.examples{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .actions{margin-top:17px}
 .actions div{display:flex;gap:6px;flex-wrap:wrap}
 button[disabled]{color:#6b756c;background:#e8eae1;cursor:default}
@@ -62,7 +63,7 @@ td,th{padding:11px 16px;border-bottom:1px solid #e5e9e2}
 th{position:sticky;top:0;background:#e7eddf;font-size:14px}
 td:first-child,td:last-child{min-width:110px}
 td:nth-child(2){font:15px/1.4 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;white-space:pre-wrap;min-width:110px;unicode-bidi:isolate}
-.missing{color:#9e370c}.new{color:#245caa}.repeated{color:#794d0a}
+.missing{color:#9e370c}.new{color:#245caa}.repeated{color:#794d0a}.trimmed{color:#6b398e}
 details{border-top:1px solid var(--line);margin-top:24px;padding-top:16px}
 summary{cursor:pointer;font-weight:600;min-height:30px}
 details p{max-width:780px;padding:8px 0}
@@ -93,7 +94,7 @@ a{color:inherit;text-underline-offset:3px}a:hover{color:#106451}
    <circle cx="111" cy="66" r="24" fill="#123e34"/><path d="M98 61h26l-6-6m6 16H98l6 6" stroke="white" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
   </svg>
  </div>
- <div class="options"><span class="hint" id="instructions">Paste one SKU per line. Leave out the column heading.</span><button class="plain" id="sample">Try an example ↗</button></div>
+ <div class="options"><span class="hint" id="instructions">Paste one SKU per line. Leave out the column heading.</span><div class="examples"><button class="plain" id="sample">Try an example ↗</button><button class="plain" id="spaces">Try hidden spaces ↗</button></div></div>
  <div class="editors">
   <div class="pane"><div class="row"><label for="before">Original list</label><span id="nb" class="hint">0 rows</span></div>
    <textarea rows="6" id="before" autocomplete="off" spellcheck="false" autocapitalize="off" aria-describedby="instructions" placeholder="TEE-BLUE-S&#10;TEE-BLUE-M&#10;TEE-BLUE-L"></textarea></div>
@@ -111,7 +112,9 @@ a{color:inherit;text-underline-offset:3px}a:hover{color:#106451}
   <p class="hint" id="cap"></p>
  </section>
  <details><summary>How are codes compared?</summary>
-  <p>Copy just the SKU column from each sheet. SKU Match trims spaces at the edges and ignores empty lines. It keeps leading zeros, letter case and internal spaces. Each physical line has its own number, starting at 1.</p>
+  <p>Compare the same set of products in both lists. For a partial update, filter the original to the products you expect to change first. A code missing from an update may still be in the store.</p>
+  <p>Copy just the SKU column from each sheet. SKU Match ignores empty lines. It flags the lines where it trims leading or trailing whitespace, including nonbreaking spaces. The table shows the trimmed code. The pasted text stays unchanged. Each physical line has its own number, starting at 1.</p>
+  <p>Letter case, leading zeros and spaces inside a code matter. Check the original spelling if two codes become identical after trimming. The check time in the report is the time of this comparison, in UTC.</p>
   <p>Missing codes appear only in the original list. New codes appear only in the update. A code can also repeat in either list. Check the line numbers against the source before removing a row. If variants share a SKU, compare a combined product, color and size key instead.</p>
   <p>Use up to 2 million characters per list and 250 characters per code. The comparison runs in this tab without sending or storing your lists. The optional plain text report includes the affected codes. Save it somewhere private.</p>
  </details>
@@ -122,7 +125,7 @@ a{color:inherit;text-underline-offset:3px}a:hover{color:#106451}
 function readCodes(text,label){
  if(text.length>2000000) throw Error(label+' exceeds 2 million characters.');
  if(text.includes('\t')) throw Error('Copy a single column without tabs into the '+label.toLowerCase()+'.');
- const seen=new Map();
+ const seen=new Map(),trimmed=[];
  let size=0;
  const lines=text.split(/\r\n?|\n/);
  for(let i=0;i<lines.length;i++){
@@ -131,11 +134,15 @@ function readCodes(text,label){
   if(++size>10000)throw Error(label+' has more than 10,000 nonempty rows.');
   if(sku.length>250)throw Error(label+' line '+(i+1)+' exceeds 250 characters.');
   if(/[\u0000-\u001f\u007f\u2028\u2029\u202a-\u202e\u2066-\u2069]/u.test(sku))throw Error(label+' line '+(i+1)+' has a control character.');
+  if(lines[i]!==sku){
+   const left=lines[i].trimStart()!==lines[i],right=lines[i].trimEnd()!==lines[i];
+   trimmed.push([left&&right?'Trimmed both':left?'Trimmed left':'Trimmed right',sku,label==='Original list'?'Original':'Updated',String(i+1)]);
+  }
   if(!seen.has(sku))seen.set(sku,[]);
   seen.get(sku).push(i+1);
  }
  if(!size)throw Error('Paste at least one SKU into the '+label.toLowerCase()+'.');
- return {seen,size};
+ return {seen,size,trimmed};
 }
 function compare(original,updated){
  const a=readCodes(original,'Original list'),b=readCodes(updated,'Updated list'),rows=[];
@@ -143,7 +150,7 @@ function compare(original,updated){
  for(const [code,lines] of a.seen)if(!b.seen.has(code)){missing++;rows.push(['Missing',code,'Original',lines.join(', ')])}
  for(const [code,lines] of b.seen)if(!a.seen.has(code)){added++;rows.push(['New',code,'Updated',lines.join(', ')])}
  for(const [input,list] of [[a,'Original'],[b,'Updated']])for(const [code,lines] of input.seen)if(lines.length>1){repeated++;rows.push(['Repeated',code,list,lines.join(', ')])}
- return {counts:[a.size,b.size],shared:a.seen.size-missing,missing,added,repeated,rows};
+ return {counts:[a.size,b.size],shared:a.seen.size-missing,missing,added,repeated,rows,trimmed:a.trimmed.concat(b.trimmed)};
 }
 const el=id=>document.getElementById(id);
 let report='';
@@ -154,29 +161,32 @@ function invalidate(){
   const n=value.length>2000000?null:value.split('\n').reduce((n,line)=>n+Number(!!line.trim()),0);
   el(count).textContent=n===null?'Too long':n+(n===1?' row':' rows');
  }
- el('sample').disabled=!!(el('before').value||el('after').value);
+ el('sample').disabled=el('spaces').disabled=!!(el('before').value||el('after').value);
 }
 function show(){
  invalidate();
  let result;
  try{result=compare(el('before').value,el('after').value)}
  catch(err){el('error').textContent=err.message;return}
- const {counts,shared,missing,added,repeated,rows}=result;
- const title=rows.length?missing+' missing · '+added+' new · '+repeated+' repeated':'All codes match';
- const note=shared+' distinct '+(shared===1?'code appears':'codes appear')+' in both lists.'+(repeated?' Repeated codes are counted once per list.':'');
+ const {counts,shared,missing,added,repeated,trimmed}=result;
+ const rows=result.rows.concat(trimmed);
+ const title=result.rows.length?missing+' missing · '+added+' new · '+repeated+' repeated':trimmed.length?'Codes match after trimming':'All codes match';
+ const whitespace=trimmed.length===1?'1 row had outer whitespace.':trimmed.length+' rows had outer whitespace.';
+ const note=shared+' distinct '+(shared===1?'code appears':'codes appear')+' in both lists.'+(repeated?' Repeated codes are counted once per list.':'')+(trimmed.length?' '+whitespace+' Check the marked lines in the source.':'');
  el('heading').textContent=title;el('note').textContent=note;
  el('grid').hidden=!rows.length;
  for(const row of rows.slice(0,200)){
   const tr=document.createElement('tr');
   for(const item of row){const td=document.createElement('td');td.textContent=item;tr.append(td)}
-  tr.firstElementChild.className=row[0].toLowerCase();el('details').append(tr);
+  tr.firstElementChild.className=row[0].split(' ')[0].toLowerCase();el('details').append(tr);
  }
  el('cap').textContent=rows.length?(rows.length>200?'Showing 200 of '+rows.length+' entries. Save the report for the full list. ':'')+'Line numbers include blank lines. Verify each change before importing.':'Both lists contain the same unique codes. Order may differ.';
- report=['SKU Match · ConwayDataLab','Original rows '+counts[0]+' | Updated rows '+counts[1],title,note,'',...rows.map(([flag,code,list,lines])=>flag+'  '+JSON.stringify(code)+'  |  '+list+' lines '+lines)].join('\r\n');
+ report=['SKU Match · ConwayDataLab','Checked at '+new Date().toISOString(),'Full comparison of the two pasted lists. Case sensitive. Codes shown after trimming.','Original rows '+counts[0]+' | Updated rows '+counts[1],title,note,...(trimmed.length?[]:[whitespace]),'',...rows.map(([flag,code,list,lines])=>flag+'  '+JSON.stringify(code)+'  |  '+list+' lines '+lines)].join('\r\n');
  el('report').hidden=false;el('report').focus({preventScroll:true});el('report').scrollIntoView({block:'nearest'});
 }
 for(const id of ['before','after'])el(id).addEventListener('input',invalidate);
 el('sample').onclick=()=>{el('before').value='TEE-BLUE-S\nTEE-BLUE-M\nTEE-BLUE-L';el('after').value='TEE-BLUE-S\nTEE-BLUE-S\nTEE-BLUE-L';show()};
+el('spaces').onclick=()=>{el('before').value='007\n07\nTEE-BLUE-M';el('after').value=' 007\n07\nTEE-BLUE-M\u00a0';show()};
 el('clear').onclick=()=>{el('before').value=el('after').value='';invalidate();el('before').focus()};
 el('run').onclick=show;
 el('save').onclick=()=>{

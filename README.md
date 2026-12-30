@@ -12,6 +12,10 @@ Try the example. Both lists have three rows, but a second small T-shirt replaces
 
 Use one unique SKU per variant, up to 10,000 rows per list. If sizes share a code, combine the product, color and size into one key per line before comparing. Keep leading zeros and capitalization.
 
+**Are the codes really the same?** Choose **Try hidden spaces** with both panels empty. The updated list has a leading space on line 1 and a trailing nonbreaking space on line 3. The tool shows which side it trimmed and keeps `007` separate from `07`. The match uses the trimmed codes and leaves the pasted lists intact. The saved report includes the check time in UTC, row counts, affected codes and line numbers.
+
+If you are updating only some products, first filter the original export to the products you intend to change. SKU Match compares the full contents of the two pasted columns. It cannot tell which items you meant to omit.
+
 ## Try the Python check in a minute
 
 Download this repository with **Code → Download ZIP**, extract it, open a terminal in the folder and run:
